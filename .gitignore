@@ -1,0 +1,13 @@
+node_modules
+release
+dist
+npm-*.log
+yarn-*.log
+.DS_Store
+
+.env*
+.flaskenv*
+!.env.project
+!.env.vault
+
+devtools
