@@ -1,6 +1,6 @@
 # Elephicon
 
-[![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/master/LICENSE.md)
+[![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/main/LICENSE.md)
 
 **Elephicon**, a GUI wrapper for [png2icons](https://github.com/idesis-gmbh/png2icons), **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG files.**
 
@@ -73,7 +73,7 @@ You can easily contribute to this repository by providing translation files.
   ];
 ```
 
-3. Make sure `npm run lint` passes.
+3. Make sure `npm run lint` passes _(see [Development](#wrench-development))_.
 4. Send a [pull request](https://github.com/sprout2000/elephicon/pulls) to this repository.
 
 <!-- ## :tada: Contributors
@@ -101,6 +101,16 @@ npm run build && npm run package
 ```
 
 And then, you will find the installer in the `release` directory.
+
+## :wrench: Development
+
+```sh
+# Start the app in development mode
+npm run dev
+
+# Lint and format the code with Biome
+npm run lint
+```
 
 ## :copyright: Copyright
 
