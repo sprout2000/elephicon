@@ -9,6 +9,10 @@ type NavigatorUAData = {
   readonly platform: string;
 };
 
-interface Navigator {
-  userAgentData: NavigatorUAData;
+declare global {
+  interface Navigator {
+    userAgentData: NavigatorUAData;
+  }
 }
+
+export {};
