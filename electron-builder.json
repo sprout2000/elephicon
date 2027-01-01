@@ -9,7 +9,7 @@
   "files": ["dist/**/*"],
   "win": {
     "icon": "assets/icon.ico",
-    "target": ["nsis", "portable"],
+    "target": ["nsis", "zip"],
     "asarUnpack": "dist/images/icon.png"
   },
   "portable": {
