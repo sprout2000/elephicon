@@ -54,29 +54,27 @@ You can download the latest version of _Elephicon_ from the releases page here:
 | Русский    |  `ru`   |
 | Türkçe     |  `tr`   |
 | Українська |  `uk`   |
-| 简体中文   | `zh_CN` |
+| 简体中文   | `zh-CN` |
 
 ## :beers: Contributing
 
 You can easily contribute to this repository by providing translation files.
 
-1. Create `{your_LANG}.json` in `src/locales`.
+1. Create `{language_code}.json` _(e.g. `nl.json`)_ in `src/locales`, based on `en.json`. It must have the same keys as `en.json`.
+2. Import the file and add the language to `languages` in `src/languages.ts`.
 
 ```diff
-  src
-  ├── @types
-  ├── createMenu.ts
-  ├── locales
-+ │   ├── de.json
-  │   ├── en.json
-  │   └── ja.json
-  ├── main.ts
-  ├── preload.ts
-  ├── setLocales.ts
-  └── web
++ import nl from "./locales/nl.json";
+
+  export const languages: Language[] = [
+    ...
++   { code: "nl", label: "Nederlands", translation: nl },
+    ...
+  ];
 ```
 
-2. And then please send a [pull request](https://github.com/sprout2000/elephicon/pulls) to this repository.
+3. Make sure `npm run lint` passes.
+4. Send a [pull request](https://github.com/sprout2000/elephicon/pulls) to this repository.
 
 <!-- ## :tada: Contributors
 
