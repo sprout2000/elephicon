@@ -17,14 +17,17 @@ type Props = {
 
 export const Dropzone = memo((props: Props) => {
   return (
-    <div
+    <section
+      aria-label="Drop zone"
       className="drop-message-zone"
       onDrop={props.onDrop}
       onDragEnter={props.onDragOver}
       onDragOver={props.onDragOver}
       onDragLeave={props.onDragLeave}
     >
-      <div
+      <button
+        type="button"
+        aria-label="Select a PNG file"
         onClick={props.onClickOpen}
         className={
           props.drag
@@ -35,12 +38,14 @@ export const Dropzone = memo((props: Props) => {
         }
       >
         <Elephant />
-      </div>
+      </button>
       <div className={props.drag || props.loading ? "text loading" : "text"}>
         Drop your PNGs here...
       </div>
       <div className="switch">
-        <div
+        <button
+          type="button"
+          aria-pressed={props.ico}
           className={
             props.loading || props.drag
               ? "icon-container loading"
@@ -50,12 +55,14 @@ export const Dropzone = memo((props: Props) => {
           }
           onClick={props.onClickOS}
         >
-          <div className="icon windows">
+          <span className="icon windows">
             <LogoWindows />
-          </div>
-          <div>ICO</div>
-        </div>
-        <div
+          </span>
+          <span>ICO</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={!props.ico}
           className={
             props.loading || props.drag
               ? "icon-container loading"
@@ -65,13 +72,13 @@ export const Dropzone = memo((props: Props) => {
           }
           onClick={props.onClickOS}
         >
-          <div className="icon apple">
+          <span className="icon apple">
             <LogoApple />
-          </div>
-          <div>ICNS</div>
-        </div>
+          </span>
+          <span>ICNS</span>
+        </button>
       </div>
-    </div>
+    </section>
   );
 });
 

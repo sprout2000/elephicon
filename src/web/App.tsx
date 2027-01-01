@@ -52,7 +52,7 @@ export const App = () => {
     async (filepath: string) => {
       const mime = await window.myAPI.mimecheck(filepath);
 
-      if (!mime || !mime.match(/png/)) {
+      if (!mime || !/png/.test(mime)) {
         const format = mime || "Unknown";
 
         dispatch({
@@ -168,7 +168,7 @@ export const App = () => {
   }, []);
 
   return (
-    <div
+    <main
       className={isDarwin ? "container drag-region" : "container"}
       onContextMenu={handleContextMenu}
     >
@@ -191,6 +191,6 @@ export const App = () => {
           onClickBack={handleClickBack}
         />
       )}
-    </div>
+    </main>
   );
 };

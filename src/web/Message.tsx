@@ -16,7 +16,8 @@ export const Message = memo((props: Props) => {
   };
 
   return (
-    <div
+    <section
+      aria-label="Result"
       className="drop-message-zone"
       onDrop={preventDefault}
       onDragOver={preventDefault}
@@ -40,14 +41,18 @@ export const Message = memo((props: Props) => {
         </div>
       )}
       <div className="switch">
-        <div className="back-container" onClick={props.onClickBack}>
-          <div className="icon undo">
+        <button
+          type="button"
+          className="back-container"
+          onClick={props.onClickBack}
+        >
+          <span className="icon undo">
             <ArrowUndo />
-          </div>
-          <div>Back</div>
-        </div>
+          </span>
+          <span>Back</span>
+        </button>
       </div>
-    </div>
+    </section>
   );
 });
 

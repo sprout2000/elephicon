@@ -53,6 +53,13 @@
   padding: 0;
 }
 
+button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 .drag-region {
   -webkit-app-region: drag;
 }
