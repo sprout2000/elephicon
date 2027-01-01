@@ -12,9 +12,6 @@
     "target": ["nsis", "zip"],
     "asarUnpack": "dist/images/icon.png"
   },
-  "portable": {
-    "artifactName": "${productName}-${version}-${platform}-${arch}-portable.${ext}"
-  },
   "nsis": {
     "oneClick": false,
     "perMachine": false,
