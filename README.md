@@ -2,23 +2,22 @@
 
 [![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/main/LICENSE.md)
 
-**Elephicon**, a GUI wrapper for [png2icons](https://github.com/idesis-gmbh/png2icons), **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG files.**
+**Elephicon** is a GUI wrapper for [png2icons](https://github.com/idesis-gmbh/png2icons) that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG files.**
 
 ## :green_book: Usage
 
-- The ideal input is a 24-bit PNG file with _1024x1024_ pixels and an alpha channel, but any other dimensions and most other PNG formats will do work.
-- If you only need to create ICO files, _256×256_ pixels will be enough.
-- It's also possible to create icon files from non-quadratic source PNGs.
+- The ideal input is a _1024×1024_ pixel, 24-bit PNG file with an alpha channel, but other dimensions and most other PNG formats will also work.
+- If you only need ICO files, _256×256_ pixels is enough.
+- You can also create icons from non-square PNG files.
 - Various settings are available from the context menu.
 
 <img width="50%" alt="animation" src="https://user-images.githubusercontent.com/52094761/144979888-d796c672-ee0a-44cc-bfa2-abce6513d192.gif" />
 
 ## :inbox_tray: Download
 
-You can download the latest version of _Elephicon_ from the releases page here:  
-[https://github.com/sprout2000/elephicon/releases](https://github.com/sprout2000/elephicon/releases)
+Download the latest version of _Elephicon_ from the [Releases page](https://github.com/sprout2000/elephicon/releases).
 
-## :rainbow: Embedded Sizes
+## :rainbow: Included Icon Sizes
 
 | Dimension  | ICO | ICNS |
 | :--------- | :-: | :--: |
@@ -58,7 +57,7 @@ You can download the latest version of _Elephicon_ from the releases page here:
 
 ## :beers: Contributing
 
-You can easily contribute to this repository by providing translation files.
+You can easily contribute to this repository by providing a translation.
 
 1. Create `{language_code}.json` _(e.g. `nl.json`)_ in `src/locales`, based on `en.json`. It must have the same keys as `en.json`.
 2. Import the file and add the language to `languages` in `src/languages.ts`.
@@ -84,12 +83,12 @@ Thanks go to these wonderful people :slightly_smiling_face::
   <img src="https://contrib.rocks/image?repo=sprout2000/elephicon" />
 </a> -->
 
-## :hammer_and_wrench: How to build?
+## :hammer_and_wrench: Building from Source
 
 You will need to have [Node.js](https://nodejs.org/) and [Git](https://git-scm.com/) installed.
 
 ```sh
-# 1. Clone this repo.
+# 1. Clone this repo
 git clone https://github.com/sprout2000/elephicon.git
 
 # 2. Install dependencies
@@ -100,7 +99,7 @@ npm install
 npm run build && npm run package
 ```
 
-And then, you will find the installer in the `release` directory.
+The installer will be created in the `release` directory.
 
 ## :wrench: Development
 
@@ -120,4 +119,4 @@ MIT © [idesis GmbH](https://www.idesis.de), Rellinghauser Straße 334F, D-45136
 
 ### Elephicon
 
-Copyright(c) 2020-present sprout2000
+Copyright (c) 2020-present sprout2000
