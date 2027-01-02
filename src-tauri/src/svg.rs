@@ -6,7 +6,7 @@ use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::roxmltree::{Document, Node, ParsingOptions};
 use resvg::usvg::{decompress_svgz, FontdbResolver, ImageHrefResolver, Options, Resolvers, Tree};
 
-use crate::png2icons::Image;
+use crate::raster::Image;
 
 /// The size of the largest icon in ICNS files.
 const SIZE: f32 = 1024.0;

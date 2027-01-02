@@ -6,7 +6,7 @@ use std::path::Path;
 
 use image::{DynamicImage, ImageDecoder, ImageReader};
 
-use crate::png2icons::Image;
+use crate::raster::Image;
 #[cfg(not(test))]
 use crate::sandbox::render_svg;
 

@@ -11,7 +11,7 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use crate::png2icons::Image;
+use crate::raster::Image;
 use crate::svg;
 
 /// The argument that makes the app render the SVG file from stdin.

@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-use crate::png2icons::Quality;
+use crate::resample::Quality;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
@@ -37,9 +37,9 @@ impl Default for Settings {
 impl Settings {
     pub fn quality(&self) -> Quality {
         match self.quality {
-            0 => Quality::NearestNeighbor,
-            1 => Quality::Bicubic,
-            _ => Quality::Bezier,
+            0 => Quality::Nearest,
+            1 => Quality::Triangle,
+            _ => Quality::Mitchell,
         }
     }
 }

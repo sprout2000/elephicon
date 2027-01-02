@@ -1,10 +1,13 @@
 // Prevents an additional console window on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod icns;
+mod ico;
 mod input;
 mod locales;
 mod menu;
-mod png2icons;
+mod raster;
+mod resample;
 mod sandbox;
 mod settings;
 mod svg;
@@ -47,10 +50,10 @@ fn convert(
     let create = || {
         let image = input::read(filepath)?;
         let (output, extension) = if ico {
-            let ico = png2icons::create_ico(image, settings.quality(), settings.bmp)?;
+            let ico = ico::create(&image, settings.quality(), settings.bmp)?;
             (ico, "ico")
         } else {
-            (png2icons::create_icns(image, settings.quality())?, "icns")
+            (icns::create(&image, settings.quality())?, "icns")
         };
 
         let stem = filepath.file_stem().unwrap_or_default().to_string_lossy();
