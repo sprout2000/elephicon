@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "tauri dev",
     "dev:web": "vite",
-    "build": "tauri build",
+    "build": "node scripts/build.js",
     "build:web": "tsc && vite build",
     "tauri": "tauri",
     "lint": "biome check --write ."

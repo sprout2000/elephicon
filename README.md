@@ -84,6 +84,8 @@ npm run build
 
 The installer will be created in the `src-tauri/target/release/bundle` directory.
 
+Each build gets a build number such as `20270102.1`, the date and the number of the build on that date. The last one is saved in `.build-number`.
+
 ## :wrench: Development
 
 ```sh

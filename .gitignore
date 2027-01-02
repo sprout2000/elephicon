@@ -1,5 +1,6 @@
 node_modules
 dist
+.build-number
 src-tauri/target
 src-tauri/gen/schemas
 npm-*.log

@@ -201,8 +201,12 @@ fn confirm_restart(app: &AppHandle) {
 
 fn show_about(app: &AppHandle) {
     let copyright = app.config().bundle.copyright.as_deref().unwrap_or_default();
+    // Set by scripts/build.js
+    let build = option_env!("ELEPHICON_BUILD_NUMBER")
+        .map(|number| format!("build {number}, "))
+        .unwrap_or_default();
     let message = format!(
-        "Elephicon v{} (Tauri v{})\n\n{copyright}",
+        "Elephicon v{} ({build}Tauri v{})\n\n{copyright}",
         app.package_info().version,
         tauri::VERSION,
     );
