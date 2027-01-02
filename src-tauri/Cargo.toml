@@ -11,7 +11,8 @@ edition = "2021"
 tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
-image = { version = "0.25", default-features = false, features = ["jpeg", "webp"] }
+icns = "0.5"
+image = { version = "0.25", default-features = false, features = ["ico", "jpeg", "webp"] }
 log = "0.4"
 mime_guess = "2"
 png = "0.18"
