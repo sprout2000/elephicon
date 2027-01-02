@@ -15,14 +15,17 @@ export const Message = memo((props: Props) => {
     <section aria-label="Result" className="drop-message-zone" {...dragRegion}>
       <div className="text" {...dragRegion}>
         {props.result === "success"
-          ? "Successfully Completed!"
+          ? "Conversion complete!"
           : "Something went wrong..."}
       </div>
       {props.result === "success" ? (
         <div className="result">
           <div className="filename">{props.log}</div>
-          was created
-          {props.desktop ? " on your desktop" : " in the current folder"}.
+          was saved
+          {props.desktop
+            ? " to your desktop"
+            : " in the same folder as the original image"}
+          .
         </div>
       ) : (
         <div className="result">

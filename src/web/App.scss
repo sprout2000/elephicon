@@ -107,7 +107,9 @@ button {
     }
 
     .result {
+      width: 300px;
       margin-top: 1em;
+      text-wrap: balance;
       color: #ffffff;
       text-align: center;
       font-family: "Roboto", sans-serif;
