@@ -2,14 +2,13 @@
 
 [![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/main/LICENSE.md)
 
-**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG, SVG, WebP and JPEG files.** It also converts ICO and ICNS files to each other.
+**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG, SVG, WebP and JPEG files.**
 
 ## :green_book: Usage
 
 - The ideal input is a _1024×1024_ pixel, 24-bit PNG file with an alpha channel, but other dimensions and most other PNG formats will also work.
 - SVG files are rendered at _1024×1024_ pixels, whatever their size is.
 - JPEG files have no transparency, so the icons will have an opaque background.
-- ICO files are always converted to ICNS and ICNS files to ICO. The largest image in the file is used.
 - The content of a file decides on its format, so files with a wrong extension also work.
 - If you only need ICO files, _256×256_ pixels is enough.
 - You can also create icons from non-square images.

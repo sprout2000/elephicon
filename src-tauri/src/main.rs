@@ -29,8 +29,7 @@ struct Converted {
     desktop: bool,
 }
 
-/// Creates an ICO or ICNS file from the image file at `filepath`. ICO and ICNS
-/// files are always converted to each other.
+/// Creates an ICO or ICNS file from the image file at `filepath`.
 #[tauri::command(async)]
 fn convert(
     app: AppHandle,
@@ -38,10 +37,10 @@ fn convert(
     filepath: &Path,
     ico: bool,
 ) -> Result<Converted, String> {
+    let ico = input::forced_target(filepath).unwrap_or(ico);
     let settings = store.get();
     let create = || {
-        let (image, format) = input::read(filepath)?;
-        let ico = input::icon_target(filepath, format).unwrap_or(ico);
+        let image = input::read(filepath)?;
         let (output, extension) = if ico {
             let ico = png2icons::create_ico(image, settings.quality(), settings.bmp)?;
             (ico, "ico")
@@ -79,7 +78,7 @@ fn open_dialog(window: WebviewWindow, translator: State<Translator>) -> Option<S
         .file()
         .set_parent(&window)
         .set_title(translator.t("Select an Image File"))
-        .add_filter("PNG / SVG / WebP / JPEG / ICO / ICNS", input::EXTENSIONS);
+        .add_filter("PNG / SVG / WebP / JPEG", input::EXTENSIONS);
     if let Ok(pictures) = window.path().picture_dir() {
         dialog = dialog.set_directory(pictures);
     }

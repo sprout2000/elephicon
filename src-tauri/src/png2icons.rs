@@ -28,7 +28,7 @@ pub struct Image {
 }
 
 impl Image {
-    fn new(width: usize, height: usize) -> Self {
+    pub fn new(width: usize, height: usize) -> Self {
         Self {
             width,
             height,
@@ -74,7 +74,7 @@ impl Image {
         })
     }
 
-    fn encode_png(&self) -> Result<Vec<u8>, String> {
+    pub fn encode_png(&self) -> Result<Vec<u8>, String> {
         let mut output = Vec::new();
         let mut encoder = png::Encoder::new(&mut output, self.width as u32, self.height as u32);
         encoder.set_color(png::ColorType::Rgba);
