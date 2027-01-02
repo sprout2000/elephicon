@@ -11,7 +11,7 @@ use crate::png2icons::Quality;
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Settings {
-    /// Create icons on the desktop instead of the folder of the PNG file.
+    /// Create icons on the desktop instead of the folder of the image.
     pub desktop: bool,
     /// 0 (low) to 2 (high)
     pub quality: u8,

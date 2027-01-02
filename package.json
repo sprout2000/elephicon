@@ -1,7 +1,7 @@
 {
   "name": "elephicon",
   "productName": "Elephicon",
-  "description": "Elephicon generates Apple ICNS and Microsoft ICO files from PNG and SVG files.",
+  "description": "Elephicon generates Apple ICNS and Microsoft ICO files from images.",
   "version": "4.3.3",
   "license": "MIT",
   "author": {

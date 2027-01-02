@@ -1,7 +1,7 @@
 {
   "File": "Archivo",
   "Open...": "Abrir...",
-  "Select a PNG or SVG File": "Seleccionar un archivo PNG/SVG",
+  "Select an Image File": "Seleccionar un archivo de imagen",
   "Close": "Cerrar",
   "Quit Elephicon": "Salir de Elephicon",
   "Settings": "Ajustes",
@@ -13,7 +13,7 @@
   "Use PNG for each icon in the created ICO file": "Usar PNG para cada icono acorde a cada archivo ICO creado",
   "Destination": "Destino",
   "Desktop": "Escritorio",
-  "Same folder as the input files": "La misma carpeta que los archivos PNG/SVG de entrada",
+  "Same folder as the input files": "La misma carpeta que los archivos de entrada",
   "Help": "Ayuda",
   "Support URL...": "URL de soporte...",
   "About Elephicon": "Acerca de Elephicon",
