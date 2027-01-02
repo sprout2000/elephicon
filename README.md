@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/main/LICENSE.md)
 
-**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG, SVG, WebP and JPEG files.** It also converts ICO and ICNS files to each other. The conversion is a Rust port of [png2icons](https://github.com/idesis-gmbh/png2icons).
+**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG, SVG, WebP and JPEG files.** It also converts ICO and ICNS files to each other.
 
 ## :green_book: Usage
 
@@ -108,11 +108,5 @@ cargo fmt
 ```
 
 ## :copyright: Copyright
-
-### [png2icons](https://github.com/idesis-gmbh/png2icons)
-
-MIT © [idesis GmbH](https://www.idesis.de), Rellinghauser Straße 334F, D-45136 Essen
-
-### Elephicon
 
 Copyright (c) 2020-present sprout2000
