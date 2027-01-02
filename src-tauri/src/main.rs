@@ -5,6 +5,7 @@ mod input;
 mod locales;
 mod menu;
 mod png2icons;
+mod sandbox;
 mod settings;
 mod svg;
 
@@ -21,7 +22,11 @@ use tauri::{
 use tauri_plugin_dialog::DialogExt;
 
 use locales::{find_language, Translator};
+use sandbox::Allocator;
 use settings::Store;
+
+#[global_allocator]
+static ALLOCATOR: Allocator = Allocator::new();
 
 #[derive(Serialize)]
 struct Converted {
@@ -157,6 +162,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn main() {
+    if sandbox::run_child(&ALLOCATOR) {
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {

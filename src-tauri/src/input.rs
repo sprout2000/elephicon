@@ -7,13 +7,17 @@ use std::path::Path;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 
 use crate::png2icons::Image;
-use crate::svg;
+#[cfg(not(test))]
+use crate::sandbox::render_svg;
 
 /// The extensions shown in the file dialog.
 pub const EXTENSIONS: &[&str] = &["png", "svg", "webp", "jpg", "jpeg"];
 
 /// The number of bytes that are read to find out the format.
 const HEAD: u64 = 1024;
+
+/// The largest SVG file, which is otherwise hard to tell from other files.
+const MAX_SVG_SIZE: u64 = 64 << 20;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Format {
@@ -68,13 +72,22 @@ pub fn read(path: &Path) -> Result<Image, String> {
         .read_to_end(&mut input)
         .map_err(|e| e.to_string())?;
     let format = Format::detect(&input).ok_or("Unsupported format")?;
+    if format == Format::Svg && file.metadata().map_err(|e| e.to_string())?.len() > MAX_SVG_SIZE {
+        return Err("The SVG file is too large".into());
+    }
     file.read_to_end(&mut input).map_err(|e| e.to_string())?;
 
     match format {
         Format::Png => Image::decode_png(&input),
-        Format::Svg => svg::render(&input, path.parent()),
+        Format::Svg => render_svg(input),
         Format::WebP | Format::Jpeg => decode(&input),
     }
+}
+
+/// The sandbox needs the app, which is tested in `tests/sandbox.rs`.
+#[cfg(test)]
+fn render_svg(input: Vec<u8>) -> Result<Image, String> {
+    crate::svg::render(&input)
 }
 
 /// Decodes an image and rotates it as its EXIF data demands.
