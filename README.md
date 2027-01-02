@@ -18,7 +18,7 @@
 
 ## :inbox_tray: Download
 
-Download the latest version of _Elephicon_ from the [Releases page](https://github.com/sprout2000/elephicon/releases).
+**Binaries of this version _(built with [Tauri](https://tauri.app/))_ are not distributed.** Please [build the app from source](#hammer_and_wrench-building-from-source).
 
 ## :rainbow: Included Icon Sizes
 
