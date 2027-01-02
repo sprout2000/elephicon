@@ -58,24 +58,6 @@
 | Українська |  `uk`   |
 | 简体中文   | `zh-CN` |
 
-## :beers: Contributing
-
-You can easily contribute to this repository by providing a translation.
-
-1. Create `{language_code}.json` _(e.g. `nl.json`)_ in `src/locales`, based on `en.json`. It must have the same keys as `en.json`.
-2. Add the language to `LANGUAGES` in `src-tauri/src/locales.rs`.
-
-```diff
-  pub const LANGUAGES: &[Language] = &[
-      ...
-+     language!("nl", "Nederlands", "nl.json"),
-      ...
-  ];
-```
-
-3. Make sure `cargo test` passes in `src-tauri` _(see [Development](#wrench-development))_.
-4. Send a [pull request](https://github.com/sprout2000/elephicon/pulls) to this repository.
-
 <!-- ## :tada: Contributors
 
 Thanks go to these wonderful people :slightly_smiling_face::
