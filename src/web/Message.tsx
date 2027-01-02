@@ -10,6 +10,24 @@ type Props = {
   onClickBack: () => void;
 };
 
+/** The number of characters at the end that are always shown. */
+const TAIL_LENGTH = 14;
+
+const segmenter = new Intl.Segmenter();
+
+/** Shortens long names in the middle, so that the extension stays visible. */
+const Filename = ({ name }: { name: string }) => {
+  // Characters can consist of several code points.
+  const characters = Array.from(segmenter.segment(name), (s) => s.segment);
+
+  return (
+    <div className="filename" title={name}>
+      <span className="head">{characters.slice(0, -TAIL_LENGTH).join("")}</span>
+      <span>{characters.slice(-TAIL_LENGTH).join("")}</span>
+    </div>
+  );
+};
+
 export const Message = memo((props: Props) => {
   return (
     <section aria-label="Result" className="drop-message-zone" {...dragRegion}>
@@ -20,7 +38,7 @@ export const Message = memo((props: Props) => {
       </div>
       {props.result === "success" ? (
         <div className="result">
-          <div className="filename">{props.log}</div>
+          <Filename name={props.log} />
           was saved
           {props.desktop
             ? " to your desktop"

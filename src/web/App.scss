@@ -130,11 +130,15 @@ button {
       }
 
       .filename {
-        width: 300px;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        display: flex;
+        justify-content: center;
+        white-space: pre;
         font-weight: 500;
+
+        .head {
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
       }
     }
 
