@@ -68,21 +68,26 @@ Thanks go to these wonderful people :slightly_smiling_face::
 
 ## :hammer_and_wrench: Building from Source
 
-You will need to have [Node.js](https://nodejs.org/), [Git](https://git-scm.com/) and the [prerequisites of Tauri](https://tauri.app/start/prerequisites/) _(including Rust)_ installed.
+You will need to have [Node.js](https://nodejs.org/) _(20.19+ or 22.12+)_, [Git](https://git-scm.com/) and the [prerequisites of Tauri](https://tauri.app/start/prerequisites/) _(including Rust)_ installed.
 
 ```sh
-# 1. Clone this repo
-git clone https://github.com/sprout2000/elephicon.git
+# 1. Clone the `tauri` branch of this repo
+git clone -b tauri https://github.com/sprout2000/elephicon.git
 
 # 2. Install dependencies
 cd elephicon
 npm install
 
-# 3. Build the app and create an installer
+# 3. Build the app and create an installer (macOS and Windows)
 npm run build
 ```
 
-The installer will be created in the `src-tauri/target/release/bundle` directory.
+The files will be created in the `src-tauri/target/release/bundle` directory:
+
+| OS      | App                   | Installer          |
+| :------ | :-------------------- | :----------------- |
+| macOS   | `macos/Elephicon.app` | `dmg/*.dmg`        |
+| Windows |                       | `nsis/*-setup.exe` |
 
 Each build gets a build number such as `20270102.1`, the date and the number of the build on that date. The last one is saved in `.build-number`.
 
