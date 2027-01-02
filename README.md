@@ -2,13 +2,14 @@
 
 [![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/main/LICENSE.md)
 
-**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG files.** The conversion is a Rust port of [png2icons](https://github.com/idesis-gmbh/png2icons).
+**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG and SVG files.** The conversion is a Rust port of [png2icons](https://github.com/idesis-gmbh/png2icons).
 
 ## :green_book: Usage
 
 - The ideal input is a _1024×1024_ pixel, 24-bit PNG file with an alpha channel, but other dimensions and most other PNG formats will also work.
+- SVG files are rendered at _1024×1024_ pixels, whatever their size is.
 - If you only need ICO files, _256×256_ pixels is enough.
-- You can also create icons from non-square PNG files.
+- You can also create icons from non-square PNG and SVG files.
 - Various settings are available from the context menu.
 
 <img width="50%" alt="animation" src="https://user-images.githubusercontent.com/52094761/144979888-d796c672-ee0a-44cc-bfa2-abce6513d192.gif" />

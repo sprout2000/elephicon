@@ -1,7 +1,7 @@
 [package]
 name = "elephicon"
 version = "4.3.3"
-description = "Elephicon generates Apple ICNS and Microsoft ICO files from PNG files."
+description = "Elephicon generates Apple ICNS and Microsoft ICO files from PNG and SVG files."
 authors = ["sprout2000"]
 license = "MIT"
 repository = "https://github.com/sprout2000/elephicon"
@@ -14,6 +14,8 @@ tauri-build = { version = "2.8", features = [] }
 log = "0.4"
 mime_guess = "2"
 png = "0.18"
+rayon = "1"
+resvg = "0.51"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sys-locale = "0.3"

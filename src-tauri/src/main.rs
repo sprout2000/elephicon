@@ -5,6 +5,7 @@ mod locales;
 mod menu;
 mod png2icons;
 mod settings;
+mod svg;
 
 use std::fs;
 use std::path::Path;
@@ -19,6 +20,7 @@ use tauri::{
 use tauri_plugin_dialog::DialogExt;
 
 use locales::{find_language, Translator};
+use png2icons::Image;
 use settings::Store;
 
 #[derive(Serialize)]
@@ -27,7 +29,7 @@ struct Converted {
     desktop: bool,
 }
 
-/// Creates an ICO or ICNS file from the PNG file at `filepath`.
+/// Creates an ICO or ICNS file from the PNG or SVG file at `filepath`.
 #[tauri::command(async)]
 fn convert(
     app: AppHandle,
@@ -36,19 +38,28 @@ fn convert(
     ico: bool,
 ) -> Result<Converted, String> {
     let mime = mime_guess::from_path(filepath).first();
-    if mime.as_ref() != Some(&mime_guess::mime::IMAGE_PNG) {
-        let format = mime.map_or("Unknown".into(), |mime| mime.to_string());
-        return Err(format!("Unsupported format: {format}"));
-    }
+    let is_svg = match mime.as_ref().map(|mime| mime.essence_str()) {
+        Some("image/png") => false,
+        Some("image/svg+xml") => true,
+        format => {
+            let format = format.unwrap_or("Unknown");
+            return Err(format!("Unsupported format: {format}"));
+        }
+    };
 
     let settings = store.get();
     let create = || {
         let input = fs::read(filepath).map_err(|e| e.to_string())?;
+        let image = if is_svg {
+            svg::render(&input, filepath.parent())?
+        } else {
+            Image::decode_png(&input)?
+        };
         let (output, extension) = if ico {
-            let ico = png2icons::create_ico(&input, settings.quality(), settings.bmp)?;
+            let ico = png2icons::create_ico(image, settings.quality(), settings.bmp)?;
             (ico, "ico")
         } else {
-            (png2icons::create_icns(&input, settings.quality())?, "icns")
+            (png2icons::create_icns(image, settings.quality())?, "icns")
         };
 
         let stem = filepath.file_stem().unwrap_or_default().to_string_lossy();
@@ -73,15 +84,15 @@ fn convert(
         .inspect_err(|err: &String| log::error!("Couldn't convert: {err}"))
 }
 
-/// Lets the user select a PNG file.
+/// Lets the user select a PNG or SVG file.
 #[tauri::command(async)]
 fn open_dialog(window: WebviewWindow, translator: State<Translator>) -> Option<String> {
     let mut dialog = window
         .dialog()
         .file()
         .set_parent(&window)
-        .set_title(translator.t("Select a PNG File"))
-        .add_filter("PNG file", &["png"]);
+        .set_title(translator.t("Select a PNG or SVG File"))
+        .add_filter("PNG / SVG", &["png", "svg"]);
     if let Ok(pictures) = window.path().picture_dir() {
         dialog = dialog.set_directory(pictures);
     }

@@ -1,4 +1,4 @@
-//! Creates ICO and ICNS files from a PNG file.
+//! Creates ICO and ICNS files.
 //!
 //! This is a port of png2icons (https://github.com/idesis-gmbh/png2icons),
 //! MIT (c) 2018 idesis GmbH. It keeps the resampling algorithms and the layout
@@ -10,6 +10,8 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::Cursor;
 
+use rayon::prelude::*;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Quality {
     NearestNeighbor,
@@ -19,10 +21,10 @@ pub enum Quality {
 
 /// An RGBA image with 8 bits per channel.
 #[derive(Clone)]
-struct Image {
-    width: usize,
-    height: usize,
-    data: Vec<u8>,
+pub struct Image {
+    pub width: usize,
+    pub height: usize,
+    pub data: Vec<u8>,
 }
 
 impl Image {
@@ -34,7 +36,7 @@ impl Image {
         }
     }
 
-    fn decode(input: &[u8]) -> Result<Self, String> {
+    pub fn decode_png(input: &[u8]) -> Result<Self, String> {
         let mut decoder = png::Decoder::new(Cursor::new(input));
         decoder.set_transformations(png::Transformations::normalize_to_color8());
         let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
@@ -77,7 +79,7 @@ impl Image {
         let mut encoder = png::Encoder::new(&mut output, self.width as u32, self.height as u32);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
-        encoder.set_compression(png::Compression::High);
+        encoder.set_compression(png::Compression::Balanced);
 
         let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
         writer
@@ -112,12 +114,15 @@ impl Image {
     }
 
     /// Scales a square image to `size` x `size` pixels.
-    fn scale(&self, size: usize, quality: Quality) -> Self {
-        match quality {
+    fn scale(&self, size: usize, quality: Quality) -> Cow<'_, Self> {
+        if self.width == size {
+            return Cow::Borrowed(self);
+        }
+        Cow::Owned(match quality {
             Quality::NearestNeighbor => self.nearest_neighbor(size),
             Quality::Bicubic => self.interpolate(size, bicubic),
             Quality::Bezier => self.interpolate(size, bezier),
-        }
+        })
     }
 
     fn nearest_neighbor(&self, size: usize) -> Self {
@@ -132,71 +137,77 @@ impl Image {
     }
 
     /// Interpolates to the multiple of `size` closest to the source, then
-    /// averages blocks of pixels down to `size`.
-    fn interpolate(&self, size: usize, f: Interpolation) -> Self {
+    /// averages blocks of pixels down to `size`. `f` interpolates between the
+    /// second and the third of four values.
+    fn interpolate(&self, size: usize, f: impl Fn([f64; 4], f64) -> u8) -> Self {
         let factor = (self.width / size).max(1);
         let scaled = size * factor;
 
         // Resize horizontally.
+        let columns: Vec<_> = (0..scaled)
+            .map(|x| neighbors(x, self.width, scaled))
+            .collect();
         let mut wide = Self::new(scaled, self.height);
-        for x in 0..scaled {
-            let (indexes, t) = neighbors(x, self.width, scaled);
-            for y in 0..self.height {
-                let source = y * self.width;
-                for k in 0..4 {
-                    let p = indexes.map(|i| i.map(|i| self.data[(source + i) * 4 + k] as f64));
-                    wide.data[(y * scaled + x) * 4 + k] = f(extrapolate(p), t);
+        for (source, row) in self
+            .data
+            .chunks_exact(self.width * 4)
+            .zip(wide.data.chunks_exact_mut(scaled * 4))
+        {
+            for ((indexes, t), pixel) in columns.iter().zip(row.chunks_exact_mut(4)) {
+                for (k, value) in pixel.iter_mut().enumerate() {
+                    let p = indexes.map(|i| i.map(|i| source[i * 4 + k] as f64));
+                    *value = f(extrapolate(p), *t);
                 }
             }
         }
 
-        // Resize vertically.
-        let mut full = Self::new(scaled, scaled);
-        for (y, row) in full.data.chunks_exact_mut(scaled * 4).enumerate() {
-            let (indexes, t) = neighbors(y, self.height, scaled);
-            for (i, value) in row.iter_mut().enumerate() {
-                let p = indexes.map(|n| n.map(|n| wide.data[n * scaled * 4 + i] as f64));
-                *value = f(extrapolate(p), t);
-            }
-        }
-
-        if factor == 1 {
-            return full;
-        }
-
+        // Resize vertically, keeping only the rows of the current blocks.
         let mut output = Self::new(size, size);
-        for (i, pixel) in output.data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let (left, top) = (i % size * factor, i / size * factor);
-            let mut sum = [0u32; 4];
-            let mut visible = 0;
-
-            for y in top..top + factor {
-                let start = (y * scaled + left) * 4;
-                for p in full.data[start..start + factor * 4].as_chunks::<4>().0 {
-                    // Fully transparent pixels must not affect the color.
-                    if p[3] > 0 {
-                        for k in 0..3 {
-                            sum[k] += p[k] as u32;
-                        }
-                        visible += 1;
-                    }
-                    sum[3] += p[3] as u32;
+        let mut strip = vec![0; scaled * 4 * factor];
+        for (top, output_row) in output.data.chunks_exact_mut(size * 4).enumerate() {
+            for (y, row) in strip.chunks_exact_mut(scaled * 4).enumerate() {
+                let (indexes, t) = neighbors(top * factor + y, self.height, scaled);
+                for (i, value) in row.iter_mut().enumerate() {
+                    let p = indexes.map(|n| n.map(|n| wide.data[n * scaled * 4 + i] as f64));
+                    *value = f(extrapolate(p), t);
                 }
             }
 
-            if visible > 0 {
-                for k in 0..3 {
-                    pixel[k] = round_div(sum[k], visible);
+            if factor == 1 {
+                output_row.copy_from_slice(&strip);
+            } else {
+                for (left, pixel) in output_row.chunks_exact_mut(4).enumerate() {
+                    let block = strip
+                        .chunks_exact(scaled * 4)
+                        .flat_map(|row| row[left * factor * 4..][..factor * 4].chunks_exact(4));
+                    pixel.copy_from_slice(&average(block));
                 }
             }
-            pixel[3] = round_div(sum[3], (factor * factor) as u32);
         }
         output
     }
 }
 
-/// Interpolates between the second and the third of four values.
-type Interpolation = fn([f64; 4], f64) -> u8;
+/// Averages RGBA pixels.
+fn average<'a>(pixels: impl Iterator<Item = &'a [u8]>) -> [u8; 4] {
+    let mut sum = [0u32; 4];
+    let (mut count, mut visible) = (0, 0);
+
+    for p in pixels {
+        // Fully transparent pixels must not affect the color.
+        if p[3] > 0 {
+            for k in 0..3 {
+                sum[k] += p[k] as u32;
+            }
+            visible += 1;
+        }
+        sum[3] += p[3] as u32;
+        count += 1;
+    }
+
+    let color = |k: usize| round_div(sum[k], visible.max(1));
+    [color(0), color(1), color(2), round_div(sum[3], count)]
+}
 
 /// The four source positions around a target position, `None` being outside of
 /// the image, and the distance from the second one.
@@ -243,50 +254,23 @@ fn round_div(sum: u32, count: u32) -> u8 {
     ((sum + count / 2) / count) as u8
 }
 
-/// Provides the source image in several sizes, scaling it only once per size.
-struct Scaler {
-    source: Image,
-    quality: Quality,
-    images: HashMap<usize, Image>,
-    pngs: HashMap<usize, Vec<u8>>,
-}
-
-impl Scaler {
-    fn new(input: &[u8], quality: Quality) -> Result<Self, String> {
-        Ok(Self {
-            source: Image::decode(input)?.into_square(),
-            quality,
-            images: HashMap::new(),
-            pngs: HashMap::new(),
-        })
-    }
-
-    fn image(&mut self, size: usize) -> &Image {
-        if self.source.width == size {
-            return &self.source;
-        }
-        self.images
-            .entry(size)
-            .or_insert_with(|| self.source.scale(size, self.quality))
-    }
-
-    fn png(&mut self, size: usize) -> Result<&[u8], String> {
-        if !self.pngs.contains_key(&size) {
-            let png = self.image(size).encode_png()?;
-            self.pngs.insert(size, png);
-        }
-        Ok(&self.pngs[&size])
-    }
-}
-
 /// Creates an ICO file. If `bmp` is set, the sizes smaller than 64 pixels are
 /// stored as bitmaps for older Windows versions, otherwise all are PNGs.
-pub fn create_ico(input: &[u8], quality: Quality, bmp: bool) -> Result<Vec<u8>, String> {
+pub fn create_ico(image: Image, quality: Quality, bmp: bool) -> Result<Vec<u8>, String> {
     const SIZES: [usize; 9] = [256, 128, 96, 72, 64, 48, 32, 24, 16];
 
-    let mut scaler = Scaler::new(input, quality)?;
-    let mut images = Vec::new();
-    let mut offset = 6 + SIZES.len() * 16;
+    let source = image.into_square();
+    let images = SIZES
+        .par_iter()
+        .map(|&size| {
+            let image = source.scale(size, quality);
+            if bmp && size < 64 {
+                Ok(dib(&image))
+            } else {
+                image.encode_png()
+            }
+        })
+        .collect::<Result<Vec<_>, _>>()?;
 
     // ICONDIR: reserved, type (1 = icon), number of images
     let mut output = Vec::new();
@@ -294,13 +278,8 @@ pub fn create_ico(input: &[u8], quality: Quality, bmp: bool) -> Result<Vec<u8>, 
         output.extend(value.to_le_bytes());
     }
 
-    for size in SIZES {
-        let image: Cow<[u8]> = if bmp && size < 64 {
-            dib(scaler.image(size)).into()
-        } else {
-            scaler.png(size)?.into()
-        };
-
+    let mut offset = 6 + SIZES.len() * 16;
+    for (size, image) in SIZES.into_iter().zip(&images) {
         // ICONDIRENTRY: width, height (0 = 256), colors, reserved
         let edge = if size >= 256 { 0 } else { size as u8 };
         output.extend([edge, edge, 0, 0]);
@@ -310,10 +289,9 @@ pub fn create_ico(input: &[u8], quality: Quality, bmp: bool) -> Result<Vec<u8>, 
         output.extend((offset as u32).to_le_bytes());
 
         offset += image.len();
-        images.extend_from_slice(&image);
     }
 
-    output.extend(images);
+    output.extend(images.concat());
     Ok(output)
 }
 
@@ -360,7 +338,7 @@ fn dib(image: &Image) -> Vec<u8> {
 }
 
 /// Creates an ICNS file.
-pub fn create_icns(input: &[u8], quality: Quality) -> Result<Vec<u8>, String> {
+pub fn create_icns(image: Image, quality: Quality) -> Result<Vec<u8>, String> {
     // The order is the same as that of iconutil on macOS 10.14.
     const PNG_CHUNKS: [(&[u8; 4], usize); 8] = [
         (b"ic12", 64),
@@ -376,7 +354,18 @@ pub fn create_icns(input: &[u8], quality: Quality) -> Result<Vec<u8>, String> {
     const RGB_CHUNKS: [(&[u8; 4], &[u8; 4], usize); 2] =
         [(b"il32", b"l8mk", 32), (b"is32", b"s8mk", 16)];
 
-    let mut scaler = Scaler::new(input, quality)?;
+    const SIZES: [usize; 7] = [1024, 512, 256, 128, 64, 32, 16];
+
+    let source = image.into_square();
+    let images = SIZES
+        .par_iter()
+        .map(|&size| {
+            let image = source.scale(size, quality);
+            let png = image.encode_png()?;
+            Ok((size, (image, png)))
+        })
+        .collect::<Result<HashMap<_, _>, String>>()?;
+
     let mut output = b"icns\0\0\0\0".to_vec();
 
     let mut append = |os_type: &[u8; 4], data: &[u8]| {
@@ -386,10 +375,10 @@ pub fn create_icns(input: &[u8], quality: Quality) -> Result<Vec<u8>, String> {
     };
 
     for (os_type, size) in PNG_CHUNKS {
-        append(os_type, scaler.png(size)?);
+        append(os_type, &images[&size].1);
     }
     for (os_type, mask_type, size) in RGB_CHUNKS {
-        let image = scaler.image(size);
+        let image = &images[&size].0;
         let rgb: Vec<u8> = (0..3).flat_map(|k| pack_bits(&image.channel(k))).collect();
         append(os_type, &rgb);
         append(mask_type, &image.channel(3));
@@ -436,12 +425,12 @@ mod tests {
 
     const QUALITIES: [Quality; 3] = [Quality::NearestNeighbor, Quality::Bicubic, Quality::Bezier];
 
-    fn png(width: usize, height: usize) -> Vec<u8> {
+    fn image(width: usize, height: usize) -> Image {
         let mut image = Image::new(width, height);
         for (i, byte) in image.data.iter_mut().enumerate() {
             *byte = (i * 7 % 256) as u8;
         }
-        image.encode_png().unwrap()
+        image
     }
 
     fn unpack_bits(data: &[u8]) -> Vec<u8> {
@@ -463,7 +452,7 @@ mod tests {
     #[test]
     fn ico_entries_point_to_their_images() {
         for (bmp, pngs) in [(true, 5), (false, 9)] {
-            let ico = create_ico(&png(40, 40), Quality::Bezier, bmp).unwrap();
+            let ico = create_ico(image(40, 40), Quality::Bezier, bmp).unwrap();
             let u32_at = |i: usize| u32::from_le_bytes(ico[i..i + 4].try_into().unwrap()) as usize;
 
             assert_eq!(ico[..6], [0, 0, 1, 0, 9, 0]);
@@ -480,7 +469,7 @@ mod tests {
 
     #[test]
     fn icns_has_all_chunks() {
-        let icns = create_icns(&png(40, 40), Quality::Bicubic).unwrap();
+        let icns = create_icns(image(40, 40), Quality::Bicubic).unwrap();
         let mut types = Vec::new();
         let mut i = 8;
         while i < icns.len() {
@@ -528,16 +517,17 @@ mod tests {
     #[test]
     fn tiny_images_work() {
         for quality in QUALITIES {
-            create_ico(&png(1, 1), quality, true).unwrap();
-            create_icns(&png(2, 1), quality).unwrap();
+            create_ico(image(1, 1), quality, true).unwrap();
+            create_icns(image(2, 1), quality).unwrap();
         }
     }
 
     #[test]
     fn invalid_input_is_an_error() {
-        assert!(create_ico(b"not a png", Quality::Bezier, true).is_err());
-        let truncated = &png(64, 64)[..100];
-        assert!(create_icns(truncated, Quality::Bezier).is_err());
+        assert!(Image::decode_png(b"not a png").is_err());
+        let png = image(64, 64).encode_png().unwrap();
+        assert!(Image::decode_png(&png[..100]).is_err());
+        assert_eq!(Image::decode_png(&png).unwrap().data, image(64, 64).data);
     }
 
     #[test]

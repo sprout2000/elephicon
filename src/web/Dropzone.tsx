@@ -22,7 +22,7 @@ export const Dropzone = memo((props: Props) => {
     >
       <button
         type="button"
-        aria-label="Select a PNG file"
+        aria-label="Select a PNG or SVG file"
         onClick={props.onClickOpen}
         className={
           props.drag
@@ -38,7 +38,7 @@ export const Dropzone = memo((props: Props) => {
         className={props.drag || props.loading ? "text loading" : "text"}
         {...dragRegion}
       >
-        Drop your PNGs here...
+        Drop your PNGs or SVGs here...
       </div>
       <div className="switch">
         <button

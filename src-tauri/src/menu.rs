@@ -60,7 +60,7 @@ pub fn create_menu(
             ("desktop:true".into(), t.t("Desktop"), settings.desktop),
             (
                 "desktop:false".into(),
-                t.t("Same folder as the input PNGs"),
+                t.t("Same folder as the input files"),
                 !settings.desktop,
             ),
         ],
