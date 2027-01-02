@@ -1,4 +1,5 @@
-//! The application menu, which is also the context menu of the window.
+//! The application menu, which is also the context menu of the window, except on
+//! Linux.
 
 use tauri::menu::{
     AboutMetadata, CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
@@ -11,6 +12,8 @@ use crate::locales::{Translator, LANGUAGES};
 use crate::settings::{Settings, Store};
 
 const SUPPORT_URL: &str = "https://github.com/sprout2000/elephicon/#readme";
+// Tauri leaves it out of the config of the running app.
+const COPYRIGHT: &str = "© 2020-present sprout2000";
 
 /// Menu items that behave like radio buttons. Their IDs are "{group}:{value}".
 struct RadioItems(Vec<CheckMenuItem<Wry>>);
@@ -91,7 +94,7 @@ pub fn create_menu(
         let metadata = AboutMetadata {
             name: Some("Elephicon".into()),
             version: Some(app.package_info().version.to_string()),
-            copyright: app.config().bundle.copyright.clone(),
+            copyright: Some(COPYRIGHT.into()),
             ..Default::default()
         };
         let app_menu = Submenu::with_items(
@@ -119,7 +122,12 @@ pub fn create_menu(
 
         Menu::with_items(app, &[&app_menu, &file, &settings, &help])
     } else {
-        let quit = MenuItem::with_id(app, "quit", t.t("Quit Elephicon"), true, Some("Alt+F4"))?;
+        let shortcut = if cfg!(target_os = "linux") {
+            "Ctrl+Q"
+        } else {
+            "Alt+F4"
+        };
+        let quit = MenuItem::with_id(app, "quit", t.t("Quit Elephicon"), true, Some(shortcut))?;
         let about = MenuItem::with_id(app, "about", t.t("About Elephicon"), true, Some("Ctrl+I"))?;
         let file = Submenu::with_items(app, t.t("File"), true, &[&open, &separator, &quit])?;
         let help = Submenu::with_items(
@@ -200,13 +208,12 @@ fn confirm_restart(app: &AppHandle) {
 }
 
 fn show_about(app: &AppHandle) {
-    let copyright = app.config().bundle.copyright.as_deref().unwrap_or_default();
     // Set by scripts/build.js
     let build = option_env!("ELEPHICON_BUILD_NUMBER")
         .map(|number| format!("build {number}, "))
         .unwrap_or_default();
     let message = format!(
-        "Elephicon v{} ({build}Tauri v{})\n\n{copyright}",
+        "Elephicon v{} ({build}Tauri v{})\n\n{COPYRIGHT}",
         app.package_info().version,
         tauri::VERSION,
     );

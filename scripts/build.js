@@ -31,7 +31,7 @@ const buildNumber = `${date}.${count}`;
 writeFileSync(file, `${buildNumber}\n`);
 console.log(`Build number: ${buildNumber}`);
 
-// Shown in the About dialog on Windows. macOS reads it from the bundle.
+// Shown in the About dialog on Windows and Linux. macOS reads it from the bundle.
 process.env.ELEPHICON_BUILD_NUMBER = buildNumber;
 
 const config = { bundle: { macOS: { bundleVersion: buildNumber } } };

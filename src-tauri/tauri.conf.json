@@ -17,7 +17,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "app", "dmg"],
+    "targets": ["nsis", "app", "dmg", "deb", "rpm", "appimage"],
     "category": "DeveloperTool",
     "copyright": "© 2020-present sprout2000",
     "icon": ["../assets/icon.png", "../assets/icon.icns", "../assets/icon.ico"],

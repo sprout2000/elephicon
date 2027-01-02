@@ -14,7 +14,7 @@
 - Files that need too much time _(10 seconds)_ or memory _(1 GB)_ to decode are rejected.
 - If you only need ICO files, _256×256_ pixels is enough.
 - You can also create icons from non-square images.
-- Various settings are available from the context menu.
+- Various settings are available from the context menu or, on Linux, from the menu bar.
 
 <img width="50%" alt="animation" src="https://user-images.githubusercontent.com/52094761/144979888-d796c672-ee0a-44cc-bfa2-abce6513d192.gif" />
 
@@ -80,16 +80,17 @@ git clone -b tauri https://github.com/sprout2000/elephicon.git
 cd elephicon
 npm install
 
-# 3. Build the app and create an installer (macOS and Windows)
+# 3. Build the app and create an installer
 npm run build
 ```
 
 The files will be created in the `src-tauri/target/release/bundle` directory:
 
-| OS      | App                   | Installer          |
-| :------ | :-------------------- | :----------------- |
-| macOS   | `macos/Elephicon.app` | `dmg/*.dmg`        |
-| Windows |                       | `nsis/*-setup.exe` |
+| OS      | App                   | Installer                |
+| :------ | :-------------------- | :----------------------- |
+| macOS   | `macos/Elephicon.app` | `dmg/*.dmg`              |
+| Windows |                       | `nsis/*-setup.exe`       |
+| Linux   | `appimage/*.AppImage` | `deb/*.deb`, `rpm/*.rpm` |
 
 Each build gets a build number such as `20270102.1`, the date and the number of the build on that date. The last one is saved in `.build-number`.
 

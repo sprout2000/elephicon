@@ -16,11 +16,10 @@ use std::fs;
 use std::path::Path;
 
 use serde::Serialize;
-use tauri::menu::Menu;
-use tauri::webview::{Color, PageLoadEvent};
+use tauri::webview::PageLoadEvent;
 use tauri::{
     App, AppHandle, Manager, PhysicalPosition, RunEvent, State, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent, Wry,
+    WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_dialog::DialogExt;
 
@@ -59,7 +58,10 @@ fn convert(
         let stem = filepath.file_stem().unwrap_or_default().to_string_lossy();
         let filename = format!("{stem}.{extension}");
         let path = if settings.desktop {
-            let desktop = app.path().desktop_dir().map_err(|e| e.to_string())?;
+            let desktop = app
+                .path()
+                .desktop_dir()
+                .map_err(|_| "The desktop folder was not found")?;
             desktop.join(&filename)
         } else {
             filepath.with_file_name(&filename)
@@ -94,8 +96,13 @@ fn open_dialog(window: WebviewWindow, translator: State<Translator>) -> Option<S
     Some(dialog.blocking_pick_file()?.to_string())
 }
 
+/// Linux has a menu bar instead.
+#[cfg(not(target_os = "linux"))]
 #[tauri::command]
-fn show_context_menu(window: WebviewWindow, menu: State<Menu<Wry>>) -> Result<(), String> {
+fn show_context_menu(
+    window: WebviewWindow,
+    menu: State<tauri::menu::Menu<tauri::Wry>>,
+) -> Result<(), String> {
     window.popup_menu(menu.inner()).map_err(|e| e.to_string())
 }
 
@@ -104,7 +111,6 @@ fn create_window(app: &App, position: Option<(i32, i32)>) -> tauri::Result<()> {
         .title("Elephicon")
         .resizable(false)
         .maximizable(false)
-        .background_color(Color(0, 0x5b, 0xea, 255))
         .center()
         .visible(false)
         .on_page_load(|window, payload| {
@@ -118,14 +124,21 @@ fn create_window(app: &App, position: Option<(i32, i32)>) -> tauri::Result<()> {
         .inner_size(360.0, 320.0)
         .title_bar_style(tauri::TitleBarStyle::Overlay)
         .hidden_title(true);
-    // 400 x 340 including the window frame on Windows
-    #[cfg(not(target_os = "macos"))]
+    // 400 x 340 including the window frame
+    #[cfg(target_os = "windows")]
     let builder = builder.inner_size(384.0, 301.0);
+    // The size includes the menu bar. The space above and below the content of
+    // the page is the same.
+    #[cfg(target_os = "linux")]
+    let builder = builder.inner_size(384.0, 294.0 + f64::from(menu_bar_height()));
+    // On Linux, it would also be the color of the menu bar.
+    #[cfg(not(target_os = "linux"))]
+    let builder = builder.background_color(tauri::webview::Color(0, 0x5b, 0xea, 255));
 
     let window = builder.build()?;
 
     // The menu is available as the context menu.
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
     window.hide_menu()?;
 
     if let Some((x, y)) = position {
@@ -136,6 +149,17 @@ fn create_window(app: &App, position: Option<(i32, i32)>) -> tauri::Result<()> {
     }
 
     Ok(())
+}
+
+/// Returns the height of a menu bar, which depends on the theme and the font.
+#[cfg(target_os = "linux")]
+fn menu_bar_height() -> i32 {
+    use gtk::prelude::*;
+
+    let menu_bar = gtk::MenuBar::new();
+    menu_bar.append(&gtk::MenuItem::with_label("Elephicon"));
+    menu_bar.show_all();
+    menu_bar.preferred_height().1
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -158,6 +182,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
     app.manage(store);
     app.manage(translator);
+    #[cfg(not(target_os = "linux"))]
     app.manage(menu);
 
     create_window(app, settings.position)?;
@@ -186,6 +211,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             convert,
             open_dialog,
+            #[cfg(not(target_os = "linux"))]
             show_context_menu
         ])
         .setup(setup)

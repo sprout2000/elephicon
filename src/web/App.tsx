@@ -5,6 +5,7 @@ import { useCallback, useEffect, useReducer } from "react";
 
 import { Dropzone } from "./Dropzone";
 import { Message } from "./Message";
+import { isLinux } from "./platform";
 
 import "typeface-roboto";
 import "./App.scss";
@@ -60,7 +61,8 @@ export const App = () => {
   const handleContextMenu = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       e.preventDefault();
-      invoke("show_context_menu");
+      // Linux has a menu bar instead.
+      if (!isLinux) invoke("show_context_menu");
     },
     [],
   );

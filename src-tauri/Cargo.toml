@@ -25,6 +25,9 @@ tauri-plugin-log = "2.10"
 tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 # Resampling is unusably slow without optimizations.
 [profile.dev]
 opt-level = 1
