@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/github/license/sprout2000/elephicon)](https://github.com/sprout2000/elephicon/blob/main/LICENSE.md)
 
-**Elephicon** is a GUI wrapper for [png2icons](https://github.com/idesis-gmbh/png2icons) that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG files.**
+**Elephicon** is a desktop app that **generates [Apple ICNS](https://en.wikipedia.org/wiki/Apple_Icon_Image_format) and [Microsoft ICO](<https://en.wikipedia.org/wiki/ICO_(file_format)>) files from PNG files.** The conversion is a Rust port of [png2icons](https://github.com/idesis-gmbh/png2icons).
 
 ## :green_book: Usage
 
@@ -60,19 +60,17 @@ Download the latest version of _Elephicon_ from the [Releases page](https://gith
 You can easily contribute to this repository by providing a translation.
 
 1. Create `{language_code}.json` _(e.g. `nl.json`)_ in `src/locales`, based on `en.json`. It must have the same keys as `en.json`.
-2. Import the file and add the language to `languages` in `src/languages.ts`.
+2. Add the language to `LANGUAGES` in `src-tauri/src/locales.rs`.
 
 ```diff
-+ import nl from "./locales/nl.json";
-
-  export const languages: Language[] = [
-    ...
-+   { code: "nl", label: "Nederlands", translation: nl },
-    ...
+  pub const LANGUAGES: &[Language] = &[
+      ...
++     language!("nl", "Nederlands", "nl.json"),
+      ...
   ];
 ```
 
-3. Make sure `npm run lint` passes _(see [Development](#wrench-development))_.
+3. Make sure `cargo test` passes in `src-tauri` _(see [Development](#wrench-development))_.
 4. Send a [pull request](https://github.com/sprout2000/elephicon/pulls) to this repository.
 
 <!-- ## :tada: Contributors
@@ -85,7 +83,7 @@ Thanks go to these wonderful people :slightly_smiling_face::
 
 ## :hammer_and_wrench: Building from Source
 
-You will need to have [Node.js](https://nodejs.org/) and [Git](https://git-scm.com/) installed.
+You will need to have [Node.js](https://nodejs.org/), [Git](https://git-scm.com/) and the [prerequisites of Tauri](https://tauri.app/start/prerequisites/) _(including Rust)_ installed.
 
 ```sh
 # 1. Clone this repo
@@ -96,10 +94,10 @@ cd elephicon
 npm install
 
 # 3. Build the app and create an installer
-npm run build && npm run package
+npm run build
 ```
 
-The installer will be created in the `release` directory.
+The installer will be created in the `src-tauri/target/release/bundle` directory.
 
 ## :wrench: Development
 
@@ -107,8 +105,14 @@ The installer will be created in the `release` directory.
 # Start the app in development mode
 npm run dev
 
-# Lint and format the code with Biome
+# Lint and format the web code with Biome
 npm run lint
+
+# Test, lint and format the Rust code
+cd src-tauri
+cargo test
+cargo clippy
+cargo fmt
 ```
 
 ## :copyright: Copyright

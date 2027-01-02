@@ -1,3 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useCallback, useEffect, useReducer } from "react";
 
 import { Dropzone } from "./Dropzone";
@@ -12,7 +15,12 @@ type State = {
   drag: boolean;
   desktop: boolean;
   loading: boolean;
-  result: Result["type"];
+  result: "failed" | "success" | null;
+};
+
+type Converted = {
+  filename: string;
+  desktop: boolean;
 };
 
 const reducer = (state: State, newState: Partial<State>) => ({
@@ -29,100 +37,32 @@ const initialState: State = {
   loading: false,
 };
 
-const isDarwin = navigator.userAgentData.platform === "macOS";
-
 export const App = () => {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  const preventDefault = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  }, []);
-
-  const afterConvert = useCallback((result: Result) => {
-    dispatch({
-      result: "success",
-      loading: false,
-      log: result.log,
-      desktop: result.desktop,
-    });
-  }, []);
-
   const convert = useCallback(
     async (filepath: string) => {
-      const mime = await window.myAPI.mimecheck(filepath);
+      dispatch({ loading: true });
 
-      if (!mime || !/png/.test(mime)) {
-        const format = mime || "Unknown";
-
-        dispatch({
-          log: `Unsupported format: ${format}`,
-          result: "failed",
-          loading: false,
+      try {
+        const { filename, desktop } = await invoke<Converted>("convert", {
+          filepath,
+          ico: state.ico,
         });
-
-        return;
-      }
-
-      if (state.ico) {
-        window.myAPI
-          .mkIco(filepath)
-          .then((result) => afterConvert(result))
-          .catch((reason) => {
-            dispatch({ log: `${reason}`, result: "failed", loading: false });
-          });
-      } else {
-        window.myAPI
-          .mkIcns(filepath)
-          .then((result) => afterConvert(result))
-          .catch((reason) => {
-            dispatch({ log: `${reason}`, result: "failed", loading: false });
-          });
+        dispatch({ log: filename, desktop, result: "success", loading: false });
+      } catch (reason) {
+        dispatch({ log: `${reason}`, result: "failed", loading: false });
       }
     },
-    [state.ico, afterConvert],
+    [state.ico],
   );
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       e.preventDefault();
-      window.myAPI.contextMenu();
+      invoke("show_context_menu");
     },
     [],
-  );
-
-  const handleDragOver = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      if (state.loading) return;
-
-      preventDefault(e);
-      dispatch({ drag: true });
-    },
-    [state.loading, preventDefault],
-  );
-
-  const handleDragLeave = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      preventDefault(e);
-      dispatch({ drag: false });
-    },
-    [preventDefault],
-  );
-
-  const hanleDrop = useCallback(
-    (e: React.DragEvent<HTMLDivElement>) => {
-      if (state.loading) return;
-
-      preventDefault(e);
-      dispatch({ drag: false });
-
-      if (e.dataTransfer) {
-        dispatch({ loading: true });
-        const filepath = window.myAPI.getFilePath(e.dataTransfer.files[0]);
-        convert(filepath);
-      }
-    },
-    [state.loading, preventDefault, convert],
   );
 
   const handleClickOS = useCallback(() => {
@@ -133,11 +73,8 @@ export const App = () => {
   const handleClickOpen = useCallback(async () => {
     if (state.loading) return;
 
-    const filepath = await window.myAPI.openDialog();
-    if (!filepath) return;
-
-    dispatch({ loading: true });
-    convert(filepath);
+    const filepath = await invoke<string | null>("open_dialog");
+    if (filepath) convert(filepath);
   }, [state.loading, convert]);
 
   const handleClickBack = useCallback(() => {
@@ -145,43 +82,38 @@ export const App = () => {
   }, []);
 
   useEffect(() => {
-    const unlistenFn = window.myAPI.menuOpen((_e, filepath) => {
-      if (!filepath) return;
+    const unlisten = listen("menu-open", handleClickOpen);
 
-      dispatch({ loading: true });
-      convert(filepath);
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, [handleClickOpen]);
+
+  useEffect(() => {
+    // Files can only be dropped while the drop zone is shown.
+    if (state.loading || state.result) return;
+
+    const unlisten = getCurrentWebview().onDragDropEvent(({ payload }) => {
+      dispatch({ drag: payload.type === "enter" || payload.type === "over" });
+      if (payload.type === "drop" && payload.paths.length > 0) {
+        convert(payload.paths[0]);
+      }
     });
 
     return () => {
-      unlistenFn();
+      unlisten.then((fn) => fn());
     };
-  }, [convert]);
-
-  useEffect(() => {
-    const unlistenFn = window.myAPI.setDesktop((_e, arg) => {
-      dispatch({ desktop: arg });
-    });
-
-    return (): void => {
-      unlistenFn();
-    };
-  }, []);
+  }, [state.loading, state.result, convert]);
 
   return (
-    <main
-      className={isDarwin ? "container drag-region" : "container"}
-      onContextMenu={handleContextMenu}
-    >
+    <main className="container" onContextMenu={handleContextMenu}>
       {!state.result ? (
         <Dropzone
           ico={state.ico}
           drag={state.drag}
           loading={state.loading}
-          onDrop={hanleDrop}
           onClickOS={handleClickOS}
-          onDragOver={handleDragOver}
           onClickOpen={handleClickOpen}
-          onDragLeave={handleDragLeave}
         />
       ) : (
         <Message

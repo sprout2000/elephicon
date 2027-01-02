@@ -1,30 +1,19 @@
 import { memo } from "react";
 
 import { ArrowUndo } from "./ArrowUndo";
+import { dragRegion } from "./platform";
 
 type Props = {
   log: string;
   desktop: boolean;
-  result: Result["type"];
+  result: "failed" | "success";
   onClickBack: () => void;
 };
 
 export const Message = memo((props: Props) => {
-  const preventDefault = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
   return (
-    <section
-      aria-label="Result"
-      className="drop-message-zone"
-      onDrop={preventDefault}
-      onDragOver={preventDefault}
-      onDragEnter={preventDefault}
-      onDragLeave={preventDefault}
-    >
-      <div className="text">
+    <section aria-label="Result" className="drop-message-zone" {...dragRegion}>
+      <div className="text" {...dragRegion}>
         {props.result === "success"
           ? "Successfully Completed!"
           : "Something went wrong..."}
