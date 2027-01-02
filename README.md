@@ -8,9 +8,10 @@
 
 - The ideal input is a _1024×1024_ pixel, 24-bit PNG file with an alpha channel, but other dimensions and most other PNG formats will also work.
 - SVG files are rendered at _1024×1024_ pixels, whatever their size is.
-- SVG files with scripts, event handlers or links to other files are rejected, and so are those that need too much time or memory. Embed the linked images.
+- SVG files with scripts, event handlers or links to other files are rejected. Embed the linked images.
 - JPEG files have no transparency, so the icons will have an opaque background.
 - The content of a file decides on its format, so files with a wrong extension also work.
+- Files that need too much time _(10 seconds)_ or memory _(1 GB)_ to decode are rejected.
 - If you only need ICO files, _256×256_ pixels is enough.
 - You can also create icons from non-square images.
 - Various settings are available from the context menu.

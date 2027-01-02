@@ -8,16 +8,19 @@ use image::{DynamicImage, ImageDecoder, ImageReader};
 
 use crate::raster::Image;
 #[cfg(not(test))]
-use crate::sandbox::render_svg;
+use crate::sandbox::decode_in_sandbox;
+use crate::svg;
 
 /// The extensions shown in the file dialog.
 pub const EXTENSIONS: &[&str] = &["png", "svg", "webp", "jpg", "jpeg"];
 
+const UNSUPPORTED: &str = "Unsupported format";
+
 /// The number of bytes that are read to find out the format.
 const HEAD: u64 = 1024;
 
-/// The largest SVG file, which is otherwise hard to tell from other files.
-const MAX_SVG_SIZE: u64 = 64 << 20;
+/// The size of the largest file.
+const MAX_SIZE: u64 = 256 << 20;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Format {
@@ -71,27 +74,35 @@ pub fn read(path: &Path) -> Result<Image, String> {
         .take(HEAD)
         .read_to_end(&mut input)
         .map_err(|e| e.to_string())?;
-    let format = Format::detect(&input).ok_or("Unsupported format")?;
-    if format == Format::Svg && file.metadata().map_err(|e| e.to_string())?.len() > MAX_SVG_SIZE {
-        return Err("The SVG file is too large".into());
+    Format::detect(&input).ok_or(UNSUPPORTED)?;
+    if file.metadata().map_err(|e| e.to_string())?.len() > MAX_SIZE {
+        return Err("The file is too large".into());
     }
     file.read_to_end(&mut input).map_err(|e| e.to_string())?;
 
-    match format {
-        Format::Png => Image::decode_png(&input),
-        Format::Svg => render_svg(input),
-        Format::WebP | Format::Jpeg => decode(&input),
-    }
+    decode_in_sandbox(input)
 }
 
 /// The sandbox needs the app, which is tested in `tests/sandbox.rs`.
 #[cfg(test)]
-fn render_svg(input: Vec<u8>) -> Result<Image, String> {
-    crate::svg::render(&input)
+fn decode_in_sandbox(input: Vec<u8>) -> Result<Image, String> {
+    decode(&input)
+}
+
+/// Decodes an image file.
+///
+/// It can take any amount of memory and time, so the app must not call it
+/// outside of the sandbox.
+pub fn decode(input: &[u8]) -> Result<Image, String> {
+    match Format::detect(input).ok_or(UNSUPPORTED)? {
+        Format::Png => Image::decode_png(input),
+        Format::Svg => svg::render(input),
+        Format::WebP | Format::Jpeg => decode_and_rotate(input),
+    }
 }
 
 /// Decodes an image and rotates it as its EXIF data demands.
-fn decode(input: &[u8]) -> Result<Image, String> {
+fn decode_and_rotate(input: &[u8]) -> Result<Image, String> {
     let rotated = || {
         let reader = ImageReader::new(Cursor::new(input)).with_guessed_format()?;
         let mut decoder = reader.into_decoder()?;
