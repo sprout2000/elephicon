@@ -1,7 +1,7 @@
 //! Reads the supported image files.
 
-use std::fs;
-use std::io::Cursor;
+use std::fs::File;
+use std::io::{Cursor, Read};
 use std::path::Path;
 
 use icns::{Encoding, IconFamily, IconType, PixelFormat};
@@ -13,36 +13,84 @@ use crate::svg;
 /// The extensions shown in the file dialog.
 pub const EXTENSIONS: &[&str] = &["png", "svg", "webp", "jpg", "jpeg", "ico", "icns"];
 
-/// Whether an icon file must be converted to ICO (`true`) or ICNS (`false`),
-/// which is always the other format. Other files can be converted to both.
-pub fn icon_target(path: &Path) -> Option<bool> {
-    let extension = path.extension()?;
-    if extension.eq_ignore_ascii_case("ico") {
-        Some(false)
-    } else if extension.eq_ignore_ascii_case("icns") {
-        Some(true)
-    } else {
-        None
+/// The number of bytes that are read to find out the format.
+const HEAD: u64 = 1024;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Format {
+    Png,
+    Svg,
+    WebP,
+    Jpeg,
+    Ico,
+    Icns,
+}
+
+impl Format {
+    /// Finds out the format from the first bytes of a file, because the
+    /// extension can be wrong.
+    fn detect(head: &[u8]) -> Option<Self> {
+        match head {
+            [0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n', ..] => Some(Self::Png),
+            [0xff, 0xd8, 0xff, ..] => Some(Self::Jpeg),
+            [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some(Self::WebP),
+            [0, 0, 1, 0, ..] => Some(Self::Ico),
+            [b'i', b'c', b'n', b's', ..] => Some(Self::Icns),
+            // SVG files can be compressed.
+            [0x1f, 0x8b, ..] => Some(Self::Svg),
+            // The parser rejects other XML files.
+            _ => head
+                .strip_prefix(b"\xef\xbb\xbf")
+                .unwrap_or(head)
+                .trim_ascii_start()
+                .starts_with(b"<")
+                .then_some(Self::Svg),
+        }
     }
 }
 
-/// Reads an image file. The extension decides on the format.
-pub fn read(path: &Path) -> Result<Image, String> {
-    let mime = mime_guess::from_path(path).first();
-    let decode = match mime.as_ref().map(|mime| mime.essence_str()) {
-        // ICNS files have no registered MIME type.
-        _ if icon_target(path) == Some(true) => |input: &[u8], _: &Path| decode_icns(input),
-        _ if icon_target(path) == Some(false) => |input: &[u8], _: &Path| decode_ico(input),
-        Some("image/png") => |input: &[u8], _: &Path| Image::decode_png(input),
-        Some("image/svg+xml") => |input: &[u8], path: &Path| svg::render(input, path.parent()),
-        Some("image/jpeg" | "image/webp") => |input: &[u8], _: &Path| decode(input),
-        format => {
-            let format = format.unwrap_or("Unknown");
-            return Err(format!("Unsupported format: {format}"));
-        }
+/// Whether an icon file must be converted to ICO (`true`) or ICNS (`false`),
+/// which is always the other format. Other files can be converted to both.
+///
+/// The extension comes first, so that the input file is never overwritten.
+pub fn icon_target(path: &Path, format: Format) -> Option<bool> {
+    let has_extension = |name| {
+        path.extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case(name))
     };
+    if has_extension("ico") {
+        Some(false)
+    } else if has_extension("icns") {
+        Some(true)
+    } else {
+        match format {
+            Format::Ico => Some(false),
+            Format::Icns => Some(true),
+            _ => None,
+        }
+    }
+}
 
-    decode(&fs::read(path).map_err(|e| e.to_string())?, path)
+/// Reads an image file. The content decides on the format.
+pub fn read(path: &Path) -> Result<(Image, Format), String> {
+    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    let mut input = Vec::new();
+    // Other files, which can be huge, are not read to the end.
+    file.by_ref()
+        .take(HEAD)
+        .read_to_end(&mut input)
+        .map_err(|e| e.to_string())?;
+    let format = Format::detect(&input).ok_or("Unsupported format")?;
+    file.read_to_end(&mut input).map_err(|e| e.to_string())?;
+
+    let image = match format {
+        Format::Png => Image::decode_png(&input),
+        Format::Svg => svg::render(&input, path.parent()),
+        Format::WebP | Format::Jpeg => decode(&input),
+        Format::Ico => decode_ico(&input),
+        Format::Icns => decode_icns(&input),
+    }?;
+    Ok((image, format))
 }
 
 /// Decodes the largest image of an ICO file.
@@ -130,7 +178,8 @@ mod tests {
     use super::*;
     use crate::png2icons::{create_icns, create_ico, Quality};
     use image::codecs::{jpeg::JpegEncoder, webp::WebPEncoder};
-    use image::{ExtendedColorType, ImageEncoder};
+    use image::{ExtendedColorType, ImageEncoder, ImageFormat};
+    use std::fs;
 
     #[test]
     fn webp_keeps_transparency() {
@@ -210,16 +259,81 @@ mod tests {
 
     #[test]
     fn icons_are_converted_to_the_other_format() {
-        assert_eq!(icon_target(Path::new("a.ICO")), Some(false));
-        assert_eq!(icon_target(Path::new("a.icns")), Some(true));
-        assert_eq!(icon_target(Path::new("a.png")), None);
+        let target = |path: &str, format| icon_target(Path::new(path), format);
+        assert_eq!(target("a.ICO", Format::Ico), Some(false));
+        assert_eq!(target("a.icns", Format::Icns), Some(true));
+        assert_eq!(target("a.png", Format::Png), None);
+
+        // Icons with a wrong extension
+        assert_eq!(target("a.png", Format::Ico), Some(false));
+        assert_eq!(target("a", Format::Icns), Some(true));
+
+        // The input file must not be overwritten.
+        assert_eq!(target("a.ico", Format::Png), Some(false));
+        assert_eq!(target("a.ico", Format::Icns), Some(false));
+        assert_eq!(target("a.icns", Format::Ico), Some(true));
+    }
+
+    /// Writes a file to a directory of its own and reads it.
+    fn write_and_read(test: &str, name: &str, data: &[u8]) -> Result<(Image, Format), String> {
+        let dir = std::env::temp_dir().join(format!("elephicon-{test}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(name);
+        fs::write(&path, data).unwrap();
+        let result = read(&path);
+        fs::remove_dir_all(&dir).unwrap();
+        result
+    }
+
+    #[test]
+    fn wrong_extensions_are_ignored() {
+        let encode = |format| {
+            let mut output = Cursor::new(Vec::new());
+            DynamicImage::new_rgb8(32, 32)
+                .write_to(&mut output, format)
+                .unwrap();
+            output.into_inner()
+        };
+        let svg = b"\xef\xbb\xbf\n<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'/>";
+        let files = [
+            (Format::Png, encode(ImageFormat::Png)),
+            (Format::Jpeg, encode(ImageFormat::Jpeg)),
+            (Format::WebP, encode(ImageFormat::WebP)),
+            (Format::Svg, svg.to_vec()),
+            (
+                Format::Ico,
+                create_ico(gradient(32), Quality::Bicubic, false).unwrap(),
+            ),
+            (
+                Format::Icns,
+                create_icns(gradient(32), Quality::Bicubic).unwrap(),
+            ),
+        ];
+
+        for (format, data) in files {
+            for extension in EXTENSIONS.iter().chain(&["txt"]) {
+                let result = write_and_read("wrong", &format!("a.{extension}"), &data);
+                assert_eq!(result.map(|(_, format)| format), Ok(format), "{extension}");
+            }
+        }
     }
 
     #[test]
     fn unsupported_files_are_errors() {
-        let error = |path: &str| read(Path::new(path)).err().unwrap();
-        assert_eq!(error("a.gif"), "Unsupported format: image/gif");
-        assert_eq!(error("a"), "Unsupported format: Unknown");
-        assert!(decode(b"not an image").is_err());
+        let error = |data: &[u8]| write_and_read("unsupported", "a.png", data).err().unwrap();
+        for data in [&b""[..], b"GIF89a", b"MZ\x90\0", b"text"] {
+            assert_eq!(error(data), "Unsupported format");
+        }
+        // Only the first bytes are valid.
+        for data in [
+            &b"\x89PNG\r\n\x1a\n"[..],
+            b"\xff\xd8\xff",
+            b"RIFF\0\0\0\0WEBP",
+            b"\x1f\x8b",
+            b"<html></html>",
+        ] {
+            error(data);
+        }
+        assert!(read(Path::new("missing.png")).is_err());
     }
 }

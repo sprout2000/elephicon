@@ -38,10 +38,10 @@ fn convert(
     filepath: &Path,
     ico: bool,
 ) -> Result<Converted, String> {
-    let ico = input::icon_target(filepath).unwrap_or(ico);
     let settings = store.get();
     let create = || {
-        let image = input::read(filepath)?;
+        let (image, format) = input::read(filepath)?;
+        let ico = input::icon_target(filepath, format).unwrap_or(ico);
         let (output, extension) = if ico {
             let ico = png2icons::create_ico(image, settings.quality(), settings.bmp)?;
             (ico, "ico")
